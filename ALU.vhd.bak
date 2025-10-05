@@ -1,0 +1,59 @@
+LIBRARY ieee;
+USE ieee.std_logic_1164.all;
+USE ieee.std_logic_unsigned.all;
+USE ieee.numeric_std.all;
+entity ALU is -- ALU unit includes Reg. 3
+port (Reg1, Reg2 : in std_logic_vector(7 downto 0); -- 8-bit inputs A & B from Reg. 1 & Reg. 2
+		opcode : in std_logic_vector(15 downto 0); -- 8-bit opcode from Decoder
+		neg1, neg2 : OUT STD_LOGIC;
+		R1, R2: out std_logic_vector(3 downto 0) );
+end ALU;
+architecture calculation of ALU is
+SIGNAL Sum : STD_LOGIC_VECTOR(8 DOWNTO 0);   
+SIGNAL B_MOD, Result: STD_LOGIC_VECTOR(7 DOWNTO 0);
+begin
+	process (Reg1, Reg2, opcode)
+	begin
+		case opcode is
+			when "0000000000000001" =>
+				Sum <= ('0' & Reg1) + ('0' & Reg2);
+				Result <= Sum(7 DOWNTO 0);
+			when "0000000000000010" =>
+			 -- Modify Y based on Cin (acts as Add/Sub control)
+			 B_MOD <= NOT Reg2;               -- XOR Y with Cin to subtract
+
+			 -- Perform addition or subtraction based on Y_modified and Cin
+			 Sum <= ('0' & Reg1) + ('0' & B_MOD);                       -- Concatenate '0' for 5-bit sum
+
+			 -- Assign the result to output S (lower 4 bits of the sum)
+			 IF (Sum(7) = '0') THEN
+				Result <= NOT Sum(7 DOWNTO 0);
+			 ELSE 
+				Result <= Sum(7 DOWNTO 0) + Sum(8);
+			 END IF;
+			when "0000000000000100" =>
+			Result <= not Reg1;
+			when "0000000000001000" =>
+			Result <= not(Reg1 and Reg2);
+			when "0000000000010000" =>
+			Sum <= not (('0' & Reg1) + ('0' & Reg2));
+			Result <= Sum(7 DOWNTO 0);
+			when "0000000000100000" =>
+			Result <= Reg1 and Reg2;
+			when "0000000001000000" =>
+			Result <= Reg1 XOR Reg2;
+			when "0000000010000000" =>
+			Result <= Reg1 OR Reg2;
+			when others =>
+			-- Don’t care, do nothing
+		end case;
+		R1 <= Result(3 DOWNTO 0);
+		R2 <= Result(7 DOWNTO 4);
+		if (Result(3) = '1') THEN
+		R1 <= "0001" + not Result(3 DOWNTO 0);
+		end if;
+		if (Result(7) = '1') THEN
+		R2 <= "0001" + not Result(7 DOWNTO 4);
+		end if;
+	end process ;
+end calculation ;
